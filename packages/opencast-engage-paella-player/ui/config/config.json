@@ -97,12 +97,12 @@
                 "presenter/timeline+preview"
             ],
             "chaptersFlavours": ["chapters/source", "chapters/delivery"],
-            "tagFor360Video": "video360"
+            "tagFor360Video": "video360",
+            "mainAudioContent": "presenter"
         },
         "hideTimeLineOnLive": false,
         "theme": "custom_theme",
 
-        "__mainAudioContent": "presenter",
         "__preventVideoDownload": false
     },
 

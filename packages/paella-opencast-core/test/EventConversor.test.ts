@@ -443,6 +443,18 @@ describe('EventConversor', () => {
             return new OpencastPaellaPlayer(elem, {});
         };
 
+        const audioTrack = (id: string, flavor: string, filename: string): Track => ({
+            id,
+            url: `http://example.com/${filename}`,
+            mimetype: 'video/mp4',
+            flavor,
+            tags: [],
+            is_live: false,
+            is_master: false,
+            duration: 60,
+            audio: { id: `${id}-audio`, channels: 2, samplingrate: 44100, bitrate: 128000 },
+        });
+
         // ── getStreams ─────────────────────────────────────────────────────
         describe('getStreams', () => {
             test('should group mp4 tracks by main flavor', () => {
@@ -595,6 +607,81 @@ describe('EventConversor', () => {
                             is_live: false,
                             is_master: false,
                             duration: 60,
+                        },
+                    ],
+                };
+                const streams = conversor.getStreams(event);
+                const presenterStream = streams.find((s) => s.content === 'presenter');
+                const presentationStream = streams.find((s) => s.content === 'presentation');
+                expect(presenterStream?.role).toBe('mainAudio');
+                expect(presentationStream?.role).toBeUndefined();
+            });
+
+            test('should assign role mainAudio to the content set in the mainAudioContent config', () => {
+                const conversor = new EventConversor(makePlayer(), {
+                    mainAudioContent: 'presentation',
+                });
+                const event: Event = {
+                    id: 'test',
+                    tracks: [
+                        audioTrack('t1', 'presenter/delivery', 'presenter.mp4'),
+                        audioTrack('t2', 'presentation/delivery', 'presentation.mp4'),
+                    ],
+                };
+                const streams = conversor.getStreams(event);
+                const presenterStream = streams.find((s) => s.content === 'presenter');
+                const presentationStream = streams.find((s) => s.content === 'presentation');
+                // Both flavors have audio, so the configured one wins over the first one found
+                expect(presentationStream?.role).toBe('mainAudio');
+                expect(presenterStream?.role).toBeUndefined();
+            });
+
+            test('should fall back to the first flavor with audio when mainAudioContent matches no audio stream', () => {
+                const conversor = new EventConversor(makePlayer(), { mainAudioContent: 'slides' });
+                const event: Event = {
+                    id: 'test',
+                    tracks: [
+                        audioTrack('t1', 'presenter/delivery', 'presenter.mp4'),
+                        audioTrack('t2', 'presentation/delivery', 'presentation.mp4'),
+                    ],
+                };
+                const streams = conversor.getStreams(event);
+                const presenterStream = streams.find((s) => s.content === 'presenter');
+                const presentationStream = streams.find((s) => s.content === 'presentation');
+                expect(presenterStream?.role).toBe('mainAudio');
+                expect(presentationStream?.role).toBeUndefined();
+            });
+
+            test('should ignore a mainAudioContent given as a full flavor', () => {
+                const conversor = new EventConversor(makePlayer(), {
+                    mainAudioContent: 'presentation/delivery',
+                });
+                const event: Event = {
+                    id: 'test',
+                    tracks: [
+                        audioTrack('t1', 'presenter/delivery', 'presenter.mp4'),
+                        audioTrack('t2', 'presentation/delivery', 'presentation.mp4'),
+                    ],
+                };
+                const streams = conversor.getStreams(event);
+                const presenterStream = streams.find((s) => s.content === 'presenter');
+                const presentationStream = streams.find((s) => s.content === 'presentation');
+                // Only the content name is accepted, the /quality part does not match
+                expect(presenterStream?.role).toBe('mainAudio');
+                expect(presentationStream?.role).toBeUndefined();
+            });
+
+            test('should fall back to the first flavor with audio when mainAudioContent has no audio track', () => {
+                const conversor = new EventConversor(makePlayer(), {
+                    mainAudioContent: 'presentation',
+                });
+                const event: Event = {
+                    id: 'test',
+                    tracks: [
+                        audioTrack('t1', 'presenter/delivery', 'presenter.mp4'),
+                        {
+                            ...audioTrack('t2', 'presentation/delivery', 'presentation.mp4'),
+                            audio: undefined,
                         },
                     ],
                 };

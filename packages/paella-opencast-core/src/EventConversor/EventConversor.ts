@@ -22,6 +22,12 @@ export interface ConversionConfig {
     chaptersFlavours?: string[];
     timelineAttachmentsFlavours?: string[];
     tagFor360Video?: string;
+    /**
+     * Content (the main flavor, without its /quality suffix) to mark as the main audio stream.
+     * It is matched exactly, so 'presentation' is valid and 'presentation/delivery' is not.
+     * Defaults to the first content with audio.
+     */
+    mainAudioContent?: string;
 
     hideTimeLineOnLive?: boolean; // TODO: Esto hay que colocarlo en otro sitio
 }
@@ -352,9 +358,23 @@ export class EventConversor {
                 return acc;
             }, {});
 
-        // Get a stream for each mainflavor
-        let mainAudioFlavor: string | null = null; // **TODO**: This should be a config option
-        const streams = Object.keys(flavoredTracks).map((mainFlavor) => {
+        // The main audio stream is the configured content, falling back to the first content with audio
+        const mainFlavors = Object.keys(flavoredTracks);
+        const hasAudio = (mainFlavor: string): boolean =>
+            (flavoredTracks[mainFlavor] ?? []).some((track) => track.audio);
+        const configuredMainAudioContent = this.conversionConfig.mainAudioContent;
+        const mainAudioContent: string | null =
+            configuredMainAudioContent && hasAudio(configuredMainAudioContent)
+                ? configuredMainAudioContent
+                : (mainFlavors.find((mainFlavor) => hasAudio(mainFlavor)) ?? null);
+        if (configuredMainAudioContent && mainAudioContent !== configuredMainAudioContent) {
+            this.paella.log.warn(
+                `The configured mainAudioContent ('${configuredMainAudioContent}') has no audio in this event, using '${mainAudioContent}' as the main audio stream instead.`,
+                '@asicupv/paella-opencast-core',
+            );
+        }
+
+        const streams = mainFlavors.map((mainFlavor) => {
             const tracks = flavoredTracks[mainFlavor];
 
             const getSource = (track: Track): Source => {
@@ -389,17 +409,13 @@ export class EventConversor {
                 .filter((track) => track.mimetype === 'audio/m4a')
                 .map(getSource);
 
-            const hasAudio = tracks.some((track) => track.audio);
-            if (hasAudio && (mainAudioFlavor === null || mainAudioFlavor === mainFlavor)) {
-                mainAudioFlavor = mainFlavor;
-            }
             const tagFor360Video = this.conversionConfig.tagFor360Video ?? 'video360';
             const hasTagVideo360 = tracks.some((track) => track.tags?.includes(tagFor360Video)); // **TODO**: This should be a config option
 
             const stream: Stream = {
                 content: mainFlavor,
                 ...(hasTagVideo360 && { canvas: ['video360'] }),
-                ...(mainAudioFlavor === mainFlavor && { role: 'mainAudio' }),
+                ...(mainAudioContent === mainFlavor && { role: 'mainAudio' }),
                 sources: {
                     ...(mp4Sources.length > 0 && { mp4: mp4Sources }),
                     ...(hlsSources.length > 0 && { hls: hlsSources }),

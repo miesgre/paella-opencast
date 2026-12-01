@@ -29,6 +29,7 @@ export interface ConversionConfig {
     playerPreviewAttachmentsFlavours?: string[]
     timelineAttachmentsFlavours?: string[]
     tagFor360Video?: string
+    mainAudioContent?: string
     hideTimeLineOnLive?: boolean
 }
 ```
@@ -40,6 +41,7 @@ export interface ConversionConfig {
 - **playerPreviewAttachmentsFlavours**: Attachment types for player previews  
 - **timelineAttachmentsFlavours**: Attachment types for timeline
 - **tagFor360Video**: Tag to identify 360° videos
+- **mainAudioContent**: Content (the main flavor, without its `/quality` suffix) marked as the main audio stream. It is matched exactly, so `presentation` is valid while `presentation/delivery` is not. When it is not set, or when that content has no audio track, the first content with audio is used
 - **hideTimeLineOnLive**: Hide timeline on live broadcasts
 
 ## EngageEventConversor

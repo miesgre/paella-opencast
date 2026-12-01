@@ -74,7 +74,9 @@
             "enable": false
         },
         "previewAttachment": "presentation/segment+preview",
-        "mainAudioContent": "presenter",
+        "conversionConfig": {
+            "mainAudioContent": "presenter"
+        },
         "videoPreviewAttachment": [
             "presenter/player+preview",
             "presentation/player+preview"

@@ -74,8 +74,22 @@ The class accepts extended configuration that includes Opencast-specific options
 ```typescript
 export interface OpencastPaellaConfig extends Config {
     opencast?: {
-        auth?: string;
+        auth?: OpencastAuthConfig;
         conversionConfig?: ConversionConfig;
+        theme?: string;
+    }
+}
+```
+
+Every option the [event converters](/paella-opencast/reference/paella-opencast-core/event-conversor/) understand goes into `opencast.conversionConfig`, which is passed to the `EventConversor` when the player builds the video manifest:
+
+```json
+{
+    "opencast": {
+        "conversionConfig": {
+            "tagFor360Video": "video360",
+            "mainAudioContent": "presenter"
+        }
     }
 }
 ```

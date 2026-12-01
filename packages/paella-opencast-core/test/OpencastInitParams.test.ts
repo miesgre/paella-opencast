@@ -4,6 +4,7 @@ import {
     defaultLoadConfigFunc,
     defaultLoadVideoManifestFunc,
     OpencastPaellaPlayer,
+    type OpencastPaellaConfig,
 } from '../src';
 import { Config } from '@asicupv/paella-core';
 import searchEvent from './mock/episodes/dual.json';
@@ -447,6 +448,73 @@ describe('OpencastInitParams', () => {
             expect(Array.isArray(result.streams)).toBe(true);
             expect(result.streams.length).toBeGreaterThan(0);
             expect(result.metadata).toBeDefined();
+        });
+
+        test('should keep the default main audio stream when no opencast config is given', async () => {
+            const elem: HTMLElement = document.createElement('div');
+            const ocPlayer = new OpencastPaellaPlayer(elem, {
+                opencast: { episode: JSON.stringify(searchEvent) },
+            });
+
+            const result = await defaultLoadVideoManifestFunc('', {} as Config, ocPlayer);
+
+            const presenter = result.streams.find((s) => s.content === 'presenter');
+            const presentation = result.streams.find((s) => s.content === 'presentation');
+            expect(presenter?.role).toBe('mainAudio');
+            expect(presentation?.role).toBeUndefined();
+        });
+
+        test('should pass opencast.conversionConfig.mainAudioContent to the event conversor', async () => {
+            const elem: HTMLElement = document.createElement('div');
+            const ocPlayer = new OpencastPaellaPlayer(elem, {
+                opencast: { episode: JSON.stringify(searchEvent) },
+            });
+
+            const config: OpencastPaellaConfig = {
+                opencast: { conversionConfig: { mainAudioContent: 'presentation' } },
+            };
+            const result = await defaultLoadVideoManifestFunc('', config, ocPlayer);
+
+            const presenter = result.streams.find((s) => s.content === 'presenter');
+            const presentation = result.streams.find((s) => s.content === 'presentation');
+            expect(presentation?.role).toBe('mainAudio');
+            expect(presenter?.role).toBeUndefined();
+        });
+
+        test('should ignore a mainAudioContent set outside of opencast.conversionConfig', async () => {
+            const elem: HTMLElement = document.createElement('div');
+            const ocPlayer = new OpencastPaellaPlayer(elem, {
+                opencast: { episode: JSON.stringify(searchEvent) },
+            });
+
+            // Legacy position: mainAudioContent only belongs to conversionConfig
+            const config = {
+                opencast: { mainAudioContent: 'presentation' },
+            } as unknown as OpencastPaellaConfig;
+            const result = await defaultLoadVideoManifestFunc('', config, ocPlayer);
+
+            const presenter = result.streams.find((s) => s.content === 'presenter');
+            const presentation = result.streams.find((s) => s.content === 'presentation');
+            expect(presenter?.role).toBe('mainAudio');
+            expect(presentation?.role).toBeUndefined();
+        });
+
+        test('should pass opencast.conversionConfig to the event conversor', async () => {
+            const elem: HTMLElement = document.createElement('div');
+            const ocPlayer = new OpencastPaellaPlayer(elem, {
+                opencast: { episode: JSON.stringify(searchEvent) },
+            });
+
+            // dual.json tracks are tagged with "engage-download"
+            const config: OpencastPaellaConfig = {
+                opencast: { conversionConfig: { tagFor360Video: 'engage-download' } },
+            };
+            const result = await defaultLoadVideoManifestFunc('', config, ocPlayer);
+
+            expect(result.streams.length).toBeGreaterThan(0);
+            result.streams.forEach((s) => {
+                expect(s.canvas).toEqual(['video360']);
+            });
         });
 
         test('should construct correct URL for episode fetching', async () => {

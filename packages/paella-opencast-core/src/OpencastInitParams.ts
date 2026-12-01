@@ -81,7 +81,7 @@ export async function defaultGetVideoIdFunc(
 
 export async function defaultLoadVideoManifestFunc(
     _manifestUrl: string,
-    _config: OpencastPaellaConfig,
+    config: OpencastPaellaConfig,
     player: Paella,
 ): Promise<Manifest> {
     player.log.info(
@@ -90,7 +90,7 @@ export async function defaultLoadVideoManifestFunc(
     );
     const ocPlayer = player as OpencastPaellaPlayer;
     const ocInitParams = ocPlayer.initParams as OpencastInitParams;
-    const conversionConfig = {};
+    const conversionConfig: ConversionConfig = config?.opencast?.conversionConfig ?? {};
 
     let opencastEvent;
     // Load episode from attribute. Will autodiscover is it is a serarch API or an External API response.
