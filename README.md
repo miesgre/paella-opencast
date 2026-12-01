@@ -85,6 +85,14 @@ npm run test:e2e
 
 ```
 
+The E2E suite runs against the Vite dev server only: every Opencast call is answered by the
+fixtures in `packages/opencast-engage-paella-player/e2e/__mock__`, so no Opencast server or
+internet access is needed. `e2e/utils.ts` fails any test whose requests reach outside the local
+dev server or hit an endpoint proxied to a real server without a fixture. When the player starts
+calling a new Opencast endpoint, add a rule for it there; match by parsed URL (`pathname` +
+`searchParams`), not by an exact glob string, because Playwright anchors globs to the whole URL
+and a new query parameter silently turns the mock into a live request.
+
 ## 🏗️ Project Structure
 
 ```
