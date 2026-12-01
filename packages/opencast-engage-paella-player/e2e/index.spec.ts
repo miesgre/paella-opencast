@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './utils';
 
 test.describe('Index Page', () => {
     test('loads the search shell', async ({ page }) => {
