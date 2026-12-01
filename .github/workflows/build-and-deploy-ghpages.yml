@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
     build:
-        if: github.repository == 'polimediaupv/paella-opencast'
+        if: github.repository == 'opencast/paella-opencast'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7

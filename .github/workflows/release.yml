@@ -10,7 +10,7 @@ concurrency: ${{ github.workflow }}-${{ github.ref }}
 jobs:
     release:
         name: Release
-        if: github.repository == 'polimediaupv/paella-opencast'
+        if: github.repository == 'opencast/paella-opencast'
         runs-on: ubuntu-latest
 
         permissions:
